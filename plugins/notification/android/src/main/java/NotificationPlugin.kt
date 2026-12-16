@@ -48,6 +48,7 @@ class NotificationAction {
   lateinit var id: String
   var title: String? = null
   var input: Boolean? = null
+  var foreground: Boolean? = null
 }
 
 @InvokeArg

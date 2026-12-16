@@ -108,6 +108,7 @@ class NotificationStorage(private val context: Context, private val jsonMapper: 
         editor.putString("id$i", action.id)
         editor.putString("title$i", action.title)
         editor.putBoolean("input$i", action.input ?: false)
+        editor.putBoolean("foreground$i", action.foreground ?: true)
       }
       editor.apply()
     }
@@ -126,6 +127,7 @@ class NotificationStorage(private val context: Context, private val jsonMapper: 
       action.id = id ?: ""
       action.title = title
       action.input = input
+      action.foreground = storage.getBoolean("foreground$i", true)
       actions[i] = action
     }
     return actions

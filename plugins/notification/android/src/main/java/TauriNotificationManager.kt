@@ -39,6 +39,7 @@ const val NOTIFICATION_IS_REMOVABLE_KEY = "NotificationRepeating"
 const val REMOTE_INPUT_KEY = "NotificationRemoteInput"
 const val DEFAULT_NOTIFICATION_CHANNEL_ID = "default"
 const val DEFAULT_PRESS_ACTION = "tap"
+const val BACKGROUND_ACTION_INTENT = "app.tauri.notification.BACKGROUND_ACTION"
 
 class TauriNotificationManager(
   private val storage: NotificationStorage,
@@ -252,13 +253,22 @@ class TauriNotificationManager(
       val actionGroup = storage.getActionGroup(actionTypeId)
       for (notificationAction in actionGroup) {
         // TODO Add custom icons to actions
-        val actionIntent = buildIntent(notification, notificationAction!!.id)
-        val actionPendingIntent = PendingIntent.getActivity(
-          context,
-          (notification.id) + notificationAction.id.hashCode(),
-          actionIntent,
-          flags
-        )
+        val actionRequestCode = (notification.id) + notificationAction!!.id.hashCode()
+        val actionPendingIntent = if (notificationAction.foreground == false) {
+          PendingIntent.getBroadcast(
+            context,
+            actionRequestCode,
+            buildBackgroundActionIntent(notification, notificationAction.id),
+            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+          )
+        } else {
+          PendingIntent.getActivity(
+            context,
+            actionRequestCode,
+            buildIntent(notification, notificationAction.id),
+            flags
+          )
+        }
         val actionBuilder: NotificationCompat.Action.Builder = NotificationCompat.Action.Builder(
           R.drawable.ic_transparent,
           notificationAction.title,
@@ -294,6 +304,16 @@ class TauriNotificationManager(
     val deleteIntent =
       PendingIntent.getBroadcast(context, notification.id, dissmissIntent, flags)
     mBuilder.setDeleteIntent(deleteIntent)
+  }
+
+  // A button that must not open the app: a broadcast to this app alone, for
+  // a receiver the app declares for BACKGROUND_ACTION_INTENT.
+  private fun buildBackgroundActionIntent(notification: Notification, action: String): Intent {
+    val intent = Intent(BACKGROUND_ACTION_INTENT)
+    intent.setPackage(context.packageName)
+    intent.putExtra(NOTIFICATION_INTENT_KEY, notification.id)
+    intent.putExtra(ACTION_INTENT_KEY, action)
+    return intent
   }
 
   private fun buildIntent(notification: Notification, action: String?): Intent {
